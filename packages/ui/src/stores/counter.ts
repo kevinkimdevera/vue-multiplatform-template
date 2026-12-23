@@ -22,5 +22,10 @@ export const useCounterStore = defineStore('counter', () => {
     await platform.storage.set(STORAGE_KEY, String(count.value))
   }
 
-  return { count, loaded, load, increment }
+  async function reset() {
+    count.value = 0
+    await platform.storage.set(STORAGE_KEY, '0')
+  }
+
+  return { count, loaded, load, increment, reset }
 })

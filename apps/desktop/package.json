@@ -20,6 +20,7 @@
     "@app/ui": "workspace:*",
     "electron": "^45.1.0",
     "electron-builder": "^26.18.0",
+    "electron-updater": "6.8.11",
     "electron-vite": "^6.0.0",
     "vue": "^3.5.44"
   },

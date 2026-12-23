@@ -1,42 +1,126 @@
-:root {
-  --app-bg: #f6f7f9;
-  --app-surface: #ffffff;
-  --app-border: #e3e5e8;
-  --app-text: #1b1f24;
-  --app-muted: #5b6370;
-  --app-accent: #42b883;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-  color-scheme: light dark;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  line-height: 1.5;
-}
+/* shadcn-vue's colour tokens. `dark` on <html> follows Settings → Appearance (lib/theme.ts).
+   `.light` and `.dark` also set them on any element, so the theme previews show their own theme. */
+@layer base {
+  :root,
+  .light {
+    --background: 216 33% 97%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 153 60% 27%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 153 60% 27%;
+    --radius: 0.5rem;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --app-bg: #14171b;
-    --app-surface: #1d2126;
-    --app-border: #2c3138;
-    --app-text: #e8eaed;
-    --app-muted: #9aa3ae;
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 153 47% 49%;
+    --primary-foreground: 153 60% 8%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 153 47% 49%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
   }
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    @apply border-border;
+  }
 
-body {
-  margin: 0;
-  background: var(--app-bg);
-  color: var(--app-text);
-}
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
 
-#app {
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  /*
+   * The space the system bars, the notch and the gesture bar take (viewport-fit=cover). On Android,
+   * Capacitor injects --safe-area-inset-*: the real sizes where the page is drawn under the bars
+   * (WebView 140 and later), 0 where it pads the page itself (older WebViews). env() alone isn't
+   * reliable in Android's WebView; it covers iOS and browsers.
+   */
+  :root {
+    --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --inset-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+    --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    --inset-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  }
+
+  #app {
+    padding: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left);
+  }
+
+  /*
+   * Phones (the drawer's breakpoint, SidebarProvider): shadcn-vue's text-sm (14px) reads small at
+   * arm's length, and Android's WebView ignores the phone's own font size. Everything is in rem, so
+   * a larger root grows text, spacing and controls together: text-sm becomes 15.75px.
+   */
+  @media (max-width: 767px) {
+    html {
+      font-size: 112.5%;
+    }
+  }
+
+  /*
+   * The sidebar's drawer is fixed to the screen's edges, outside #app's padding. It fills the
+   * width, so in landscape a cutout or the navigation bar can be on either side.
+   */
+  [data-sidebar='sidebar'][data-mobile='true'] {
+    padding: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
 }

@@ -1,0 +1,8 @@
+.git
+**/node_modules
+**/dist
+**/out
+**/release
+updates
+apps/mobile
+apps/desktop
