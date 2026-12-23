@@ -10,8 +10,12 @@ export default defineConfigWithVueTs(
       '**/dist/**',
       '**/out/**',
       '**/release/**',
+      // Release files from scripts/release.ts.
+      'updates/**',
       'apps/mobile/android/**',
       'apps/mobile/ios/**',
+      // Vendored from shadcn-vue.
+      'packages/ui/src/components/ui/**',
     ],
   },
   pluginVue.configs['flat/recommended'],

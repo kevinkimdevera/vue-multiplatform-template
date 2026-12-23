@@ -5,6 +5,10 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    // shadcn-vue's alias for the UI package; each shell's Vite maps it too (vite.shared.ts).
+    "paths": {
+      "@/*": ["./packages/ui/src/*"]
+    }
   }
 }

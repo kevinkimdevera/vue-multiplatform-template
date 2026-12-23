@@ -7,3 +7,4 @@ allowBuilds:
   electron: true # downloads the Electron binary
   esbuild: true
   electron-winstaller: false
+  vue-demi: false # its script only matters for Vue 2

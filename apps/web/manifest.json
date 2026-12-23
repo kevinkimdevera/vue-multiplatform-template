@@ -26,8 +26,8 @@
   ],
   "shortcuts": [
     {
-      "name": "About",
-      "url": "/about",
+      "name": "Settings",
+      "url": "/settings",
       "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],

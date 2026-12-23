@@ -1,5 +1,19 @@
 apply plugin: 'com.android.application'
 
+// Release signing, from android/keystore.properties (git-ignored; the README says what
+// goes in it). Without it, or with a key missing, release builds come out unsigned, and the release
+// script stops before building one. Debug builds never need it.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def missingSigningKeys = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].findAll { !keystoreProperties[it] }
+def canSign = keystorePropertiesFile.exists() && missingSigningKeys.isEmpty()
+if (keystorePropertiesFile.exists() && !canSign) {
+    logger.warn("android/keystore.properties has no ${missingSigningKeys.join(', ')}: release builds come out unsigned.")
+}
+
 android {
     namespace = "com.example.vuemultiplatform"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,8 +30,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (canSign) {
+            release {
+                // ~ isn't expanded by Gradle. quoteReplacement keeps a Windows home's backslashes.
+                storeFile file(keystoreProperties['storeFile'].replaceFirst('^~', java.util.regex.Matcher.quoteReplacement(System.getProperty('user.home'))))
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (canSign) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

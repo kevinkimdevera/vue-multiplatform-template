@@ -18,9 +18,16 @@ apps/
   desktop/    Electron shell   → implements Platform via preload + IPC
 ```
 
+It comes with an app shell (sidebar, drawer on phones, settings, light and dark themes) built from
+[shadcn-vue](https://www.shadcn-vue.com) on Tailwind CSS 3.4, encrypted storage, self-hosted updates
+for the installed apps, a download page and CI.
+
 ## Tested platforms
 
-Last checked 2026-10-29 on Ubuntu 26.04 (x86_64), Node 24, pnpm 11.
+Last checked 2026-10-29 on Ubuntu 26.04 (x86_64), Node 24, pnpm 11. Since the app shell and updates
+were added (2026-12-23): all three apps build, the web app was clicked through at desktop and phone
+widths, the built desktop app was started, and a debug APK was built but not run on a device. iOS
+was only synced (`cap sync ios`).
 
 | Target                    | Builds | Runs | Notes                                                                                                                |
 | ------------------------- | :----: | :--: | -------------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +49,7 @@ Everything app-level lives in `@app/ui`: components (`src/components`), views, V
 `Platform` implementation and a router history mode:
 
 ```ts
-createSharedApp({ platform: webPlatform, historyMode: 'web' }).mount('#app')
+createSharedApp({ platform: webPlatform, historyMode: 'web', downloadPage: true }).mount('#app')
 ```
 
 | Shell   | History | Why                                                  |
@@ -58,6 +65,18 @@ Shared UI never touches `window.desktop`, Capacitor, or the service worker
 directly. Components and Pinia setup stores call `usePlatform()` to get the
 current shell's implementation (see `src/stores/counter.ts`).
 
+What `Platform` offers:
+
+| Member                    | Web            | Android, iOS                   | Electron                    |
+| ------------------------- | -------------- | ------------------------------ | --------------------------- |
+| `storage`                 | `localStorage` | Preferences                    | `store.json`                |
+| `secureStorage` (secrets) | absent         | Keystore, keychain             | `safeStorage` (the keyring) |
+| `updates`                 | absent         | Live updates of the web code   | `electron-updater`          |
+| `bundleVersion`           | absent         | The running web code's version | absent                      |
+
+`secureStorage.set` fails where the system can't encrypt, such as Linux with no keyring: keep the
+secret in memory then, never in `storage`. On the web, keep a session in an httpOnly cookie.
+
 To add a native capability (camera, file picker, notifications…):
 
 1. Add the method to `Platform` in `packages/platform/src/index.ts`.
@@ -67,28 +86,56 @@ To add a native capability (camera, file picker, notifications…):
 Workspace packages ship TypeScript/`.vue` source (no build step); each app's
 Vite compiles them.
 
+## UI
+
+- **Components live in `packages/ui/src/components/ui/`,** added with shadcn-vue's CLI. ESLint and
+  Prettier skip the folder. Check the [catalogue](https://www.shadcn-vue.com/docs/components) before
+  building a piece of UI, then run `pnpm ui:add <name>`. The CLI may write Tailwind v4 classes:
+  convert them to 3.4, and check `git diff` for components it overwrote.
+- **`@/` means `packages/ui/src`:** `tsconfig.base.json` and every shell's Vite (`vite.shared.ts`)
+  map it.
+- **One Tailwind setup** for every shell: `tailwind.config.ts` and `postcss.config.js`. The colour
+  tokens are in `packages/ui/src/styles.css`.
+- **Dialogs are responsive** (`components/responsive-dialog/`): a Dialog from 768px, or an
+  AlertDialog for a confirmation (`alert`); below, a Drawer from the bottom. `HomeView.vue` has an
+  example.
+- **The theme is System, Light or Dark,** chosen in Settings → Appearance and kept in the platform's
+  storage (`stores/theme.ts`).
+
+### The app shell
+
+- **The sidebar** (`components/layout/AppSidebar.vue`) collapses to icons, and is a drawer below
+  768px. Its header and `PageHeader` have the same height, so their borders form one line.
+- **Phones draw the app under their system bars,** so `styles.css` pads `#app` and the drawer by
+  `--inset-*`. Nothing inside `#app` may be `100svh` tall. Text is 12.5% larger on phones.
+- **Back closes an open dialog, drawer or menu first** (`lib/navigation.ts`, the router's guard, and
+  Android's `backButton` listener in `apps/mobile/src/main.ts`). On the first page, Android puts the
+  app away instead of closing it. A page's own back arrow uses `goUp`, so the history doesn't grow.
+- **Settings** (`views/settings/`) is a menu beside the page from 1024px, and a list of pages below.
+  A new section is an entry in `sections.ts` and a child route under `settings`.
+
 ## Adding pages
 
 Pages live in `packages/ui/src/views/`, routes in `packages/ui/src/router/index.ts`.
 Every app picks up a new route automatically.
 
-1. Create `packages/ui/src/views/SettingsView.vue`.
+1. Create `packages/ui/src/views/HelpView.vue`, starting with `<PageHeader title="Help" />` so that
+   it has the sidebar button on phones.
 2. Add it under the layout's `children`:
    ```ts
-   { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue') },
+   { path: 'help', name: 'help', component: () => import('../views/HelpView.vue') },
    ```
-3. Link to it: `<RouterLink :to="{ name: 'settings' }">Settings</RouterLink>`, or
-   navigate in code with `useRouter().push({ name: 'settings' })`.
+3. Add it to `mainLinks` in `components/layout/AppSidebar.vue`, or link to it with
+   `<RouterLink :to="{ name: 'help' }">Help</RouterLink>`.
 
 `App.vue` only renders `<RouterView />`. The route tree decides the layout:
-children of the `DefaultLayout` route render inside its `<RouterView />`. For a
+children of the `AppLayout` route render inside its `<RouterView />`. For a
 page without the layout (login, splash), add it as a top-level route next to
-the layout route; for a second layout, add another layout route with its own
-children.
+the layout route, as `/download` is.
 
 ## Getting started
 
-Requires Node 22+ and pnpm 11 (`corepack enable`).
+Requires Node 22.18+ and pnpm 11 (`corepack enable`).
 
 ```bash
 pnpm install
@@ -178,6 +225,12 @@ Output goes to `apps/desktop/release/`. Targets live in
   `node_modules`. Only add a runtime `dependency` if the main process needs a
   package that can't be bundled (e.g. a native module).
 
+The window shrinks to no less than 768×560 (`src/main/index.ts`): narrower, the app would switch to
+its phone layout.
+
+The renderer's Content-Security-Policy (`src/renderer/index.html`) only lets it reach itself. When
+you add an API, allow its origin in `connect-src`.
+
 The renderer runs with `contextIsolation` and `sandbox` on; it can only reach
 the main process through the typed API in `src/preload` (contract in
 `src/shared/api.ts`).
@@ -206,20 +259,78 @@ tag, so don't add one to `index.html` yourself.
 - **`id`:** identifies the installed app. Don't change it after release, or
   browsers treat the app as a new one.
 
+### Hosting the web app
+
+`apps/web/Dockerfile` builds the web app and serves it with nginx (`apps/web/nginx.conf`) on port
+8080, with the installed apps' updates from the folder mounted at `/usr/share/nginx/updates`:
+
+```bash
+docker build -f apps/web/Dockerfile -t my-app-web .
+docker run -p 8080:8080 -v /srv/my-app-updates:/usr/share/nginx/updates:ro my-app-web
+```
+
+Installed apps need HTTPS, so put a TLS proxy in front.
+
+## Releases and updates
+
+Installed apps update themselves from your own server, at `<APP_URL>/updates/`. `APP_URL` is where
+the web app is hosted. Without it, builds work but never look for updates.
+
+```bash
+# 1. Raise the version in apps/desktop/package.json and apps/mobile/package.json, and for a new APK
+#    versionName and versionCode in apps/mobile/android/app/build.gradle.
+# 2. Build the release and copy it to the server (leave APP_UPDATES_RSYNC out to copy it yourself):
+APP_URL=https://app.example.com APP_UPDATES_RSYNC=myhost:/srv/my-app-updates \
+  pnpm release            # or release:desktop, release:mobile, release:android
+```
+
+- **Desktop (Linux):** `electron-updater` checks at each start and every 6 hours, and installs a new
+  version when the app quits. Windows and macOS aren't in the release script.
+- **Android:** the app takes new web code without a new APK, with
+  [Capgo's updater](https://github.com/Cap-go/capacitor-updater) in manual mode: nothing goes to
+  Capgo. A bundle starts the next time the app is opened, and one that fails to start rolls back.
+  - **Native changes need a new APK:** raise `versionName`, and set `minNativeVersion` in
+    `apps/mobile/package.json` to it, so older APKs don't take bundles they can't run.
+  - **A published bundle is never rebuilt,** since phones check its checksum: raise the version.
+- **iOS:** the updater is in the app, but nothing here builds or publishes an iOS app.
+- **Settings → About** has Check for updates. **`/download`** in the web app offers the newest
+  Linux installers and APK.
+
+### Signing the APK
+
+Android only installs an update signed with the same key as the installed app, so
+`release:android` stops without a release key. `pnpm release:android --debug` builds a
+debug-signed APK to test with, and publishes nothing.
+
+1. Create the keystore once: `keytool -genkeypair -v -keystore ~/.android/my-app-release.jks -alias my-app -keyalg RSA -keysize 4096 -validity 10000`
+2. **Back it up with its password.** Without them, no installed app takes an update again.
+3. Write `apps/mobile/android/keystore.properties` (git-ignored):
+   ```properties
+   storeFile=~/.android/my-app-release.jks
+   storePassword=…
+   keyAlias=my-app
+   keyPassword=…
+   ```
+
 ## Scripts
 
-| Command             | What it does                                  |
-| ------------------- | --------------------------------------------- |
-| `pnpm dev:android`  | Live reload on an Android device/emulator     |
-| `pnpm dev:ios`      | Live reload on an iOS device/simulator        |
-| `pnpm build`        | Typecheck + build all three apps              |
-| `pnpm typecheck`    | `vue-tsc` across every package                |
-| `pnpm lint`         | ESLint (flat config, Vue + typescript-eslint) |
-| `pnpm lint:fix`     | ESLint with autofix                           |
-| `pnpm format`       | Format everything with Prettier               |
-| `pnpm format:check` | Check formatting (for CI)                     |
+| Command              | What it does                                               |
+| -------------------- | ---------------------------------------------------------- |
+| `pnpm dev:android`   | Live reload on an Android device/emulator                  |
+| `pnpm dev:ios`       | Live reload on an iOS device/simulator                     |
+| `pnpm build`         | Typecheck + build all three apps                           |
+| `pnpm typecheck`     | `vue-tsc` across every package                             |
+| `pnpm test`          | Unit tests (Vitest)                                        |
+| `pnpm ui:add <name>` | Add a shadcn-vue component                                 |
+| `pnpm release`       | Build a release (`release:desktop`, `:mobile`, `:android`) |
+| `pnpm lint`          | ESLint (flat config, Vue + typescript-eslint)              |
+| `pnpm lint:fix`      | ESLint with autofix                                        |
+| `pnpm format`        | Format everything with Prettier                            |
+| `pnpm format:check`  | Check formatting (for CI)                                  |
 
 ## Renaming
 
-Search-replace `com.example.vuemultiplatform` (Capacitor + electron-builder app
-ID), `Vue Multiplatform` (display name), and the `@app/` package scope.
+Search-replace `com.example.vuemultiplatform` (Capacitor + electron-builder app ID; move
+`MainActivity.java` to match), `Vue Multiplatform` (display name, also `APP_NAME` in
+`packages/ui/src/app.ts`), `vue-multiplatform` (package and file names), and the `@app/` package
+scope. The icon is in `apps/web/public/icon.svg` and `packages/ui/src/components/AppMark.vue`.
