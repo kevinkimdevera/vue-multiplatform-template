@@ -213,7 +213,7 @@ function checkSigning() {
   const properties = 'apps/mobile/android/keystore.properties'
   if (!existsSync(properties)) {
     throw new Error(
-      'No android/keystore.properties, so no release key to sign the APK with (README: "Signing ' +
+      'No android/keystore.properties, so no release key to sign the APK with (docs/releases.md, "Signing ' +
         'the APK"). For an APK to test with, run this with --debug: it is never published.',
     )
   }
@@ -236,7 +236,7 @@ function checkKeystore(path: string) {
   const missing = SIGNING_KEYS.filter((key) => !values.get(key))
   if (missing.length > 0) {
     throw new Error(
-      `android/keystore.properties has no ${missing.join(', ')} (README: "Signing the APK").`,
+      `android/keystore.properties has no ${missing.join(', ')} (docs/releases.md, "Signing the APK").`,
     )
   }
   const store = values.get('storeFile')!.replace(/^~(?=$|\/)/, homedir())
