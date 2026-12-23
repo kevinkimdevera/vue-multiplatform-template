@@ -134,7 +134,7 @@ function openDownloadPage() {
         <Button
           v-else-if="update.state === 'needs-new-app'"
           variant="outline"
-          @click="openDownloadPage"
+          @click="() => openDownloadPage()"
         >
           <ExternalLink aria-hidden="true" />
           Download the app

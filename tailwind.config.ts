@@ -3,7 +3,7 @@ import containerQueries from '@tailwindcss/container-queries'
 import animate from 'tailwindcss-animate'
 
 // One Tailwind 3.4 setup, shared by every shell (postcss.config.js).
-// shadcn-vue's CLI may write Tailwind v4 classes: convert them (README, "UI").
+// shadcn-vue's CLI may write Tailwind v4 classes: convert them (docs/ui.md).
 const config: Config = {
   darkMode: ['class'],
   content: {

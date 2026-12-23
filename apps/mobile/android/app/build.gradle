@@ -1,6 +1,6 @@
 apply plugin: 'com.android.application'
 
-// Release signing, from android/keystore.properties (git-ignored; the README says what
+// Release signing, from android/keystore.properties (git-ignored; docs/releases.md says what
 // goes in it). Without it, or with a key missing, release builds come out unsigned, and the release
 // script stops before building one. Debug builds never need it.
 def keystorePropertiesFile = rootProject.file('keystore.properties')

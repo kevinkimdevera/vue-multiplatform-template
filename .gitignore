@@ -8,3 +8,7 @@ release/
 
 # Release files (scripts/release.ts).
 updates/
+
+# Settings and keys of this machine; commit an .env.example instead.
+.env*
+!.env.example
