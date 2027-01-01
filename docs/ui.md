@@ -18,7 +18,9 @@ Tailwind CSS 3.4.
   the folder, so a component stays easy to compare with a newer version.
 - **When nothing fits,** compose it from shadcn-vue's parts in a feature folder
   (`components/<feature>/`), as `components/responsive-dialog/` does.
-- **Icons** come from `@lucide/vue`.
+- **Icons** come from `@lucide/vue`. Some components, such as `sonner` and `number-field`, arrive
+  importing `lucide-vue-next`, which isn't installed: change it.
+- **`sonner` also needs its stylesheet:** import `vue-sonner/style.css` in its `Sonner.vue`.
 - **If pnpm stops on a new dependency's build script,** list it in `pnpm-workspace.yaml` under
   `allowBuilds`: `false` unless the package can't work without it.
 
@@ -59,13 +61,15 @@ a Drawer from the bottom, which a thumb reaches and which leaves room for the ke
   drawer, which closes once a page opens.
 - **Every page starts with `PageHeader`,** which has the sidebar's button. It is as tall as the
   sidebar's header (64px, 48px collapsed), so their borders form one line. Change both or neither.
-- **Settings** (`views/settings/`) is a menu beside the page from 1024px, and a list of pages below.
+- **Settings** (`views/settings/`) is one page. What takes one tap is a control
+  on the page itself, as the theme is; only longer things, such as About, are links. Rows are
+  `SettingsRow`s in `SettingsGroup`s, and say how things are now ("Version 1.2.0"), not what their
+  page is about.
 
-| Width       | What changes                                                                       |
-| ----------- | ---------------------------------------------------------------------------------- |
-| to 767px    | Phone: the sidebar is a drawer, dialogs come from the bottom, text is 12.5% larger |
-| from 768px  | The sidebar is beside the page. The desktop window's page can't get narrower       |
-| from 1024px | Settings shows its menu beside the page                                            |
+| Width      | What changes                                                                       |
+| ---------- | ---------------------------------------------------------------------------------- |
+| to 767px   | Phone: the sidebar is a drawer, dialogs come from the bottom, text is 12.5% larger |
+| from 768px | The sidebar is beside the page. The desktop window's page can't get narrower       |
 
 ## Phones
 
@@ -96,7 +100,7 @@ history, so Back would reopen the page just left.
 - **Use the colour tokens** (`bg-background`, `text-muted-foreground`, `border`, `bg-sidebar`), never
   raw colours. They are CSS variables in `packages/ui/src/styles.css`, mapped in `tailwind.config.ts`.
 - **To rebrand,** change `--primary`, `--primary-foreground` and `--ring`, in both `.light` and `.dark`.
-- **The theme is System, Light or Dark,** chosen in Settings → Appearance and kept in the platform's
+- **The theme is System, Light or Dark,** chosen in Settings and kept in the platform's
   storage (`stores/theme.ts`). Check every change in Light and Dark.
 - **Bundle fonts and images** with the app. The desktop app's Content-Security-Policy only loads from
   the app itself, and an installed app may be offline.

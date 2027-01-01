@@ -10,6 +10,7 @@
 | [mobile.md](mobile.md)             | Android and iOS set-up and development                                     | Working in `apps/mobile`                    |
 | [desktop.md](desktop.md)           | Electron packages and security                                             | Working in `apps/desktop`                   |
 | [releases.md](releases.md)         | Releasing, self-hosted updates, signing the APK                            | Shipping a version                          |
+| [ideas.md](ideas.md)               | What apps made from this could give back. Not built yet                    | Choosing what to improve next               |
 
 - **They describe the code as it is now.** Update them in the same change as the code.
 - **They also say why,** where the reason isn't obvious. Read that before you reverse a choice, and

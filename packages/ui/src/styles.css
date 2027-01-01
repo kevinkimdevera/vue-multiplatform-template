@@ -2,8 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-/* shadcn-vue's colour tokens. `dark` on <html> follows Settings → Appearance (lib/theme.ts).
-   `.light` and `.dark` also set them on any element, so the theme previews show their own theme. */
+/* shadcn-vue's colour tokens. `dark` on <html> follows the theme chosen in Settings
+   (lib/theme.ts). `.light` and `.dark` also set them on any element. */
 @layer base {
   :root,
   .light {

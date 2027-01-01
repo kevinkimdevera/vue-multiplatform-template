@@ -5,7 +5,7 @@ import { applyTheme, THEME_CHOICES, type ThemeChoice } from '../lib/theme'
 
 const THEME_KEY = 'theme'
 
-/** Light, dark, or the system's: chosen in Settings → Appearance and kept on this device. */
+/** Light, dark, or the system's: chosen in Settings and kept on this device. */
 export const useThemeStore = defineStore('theme', () => {
   const platform = usePlatform()
   const choice = ref<ThemeChoice>('system')
