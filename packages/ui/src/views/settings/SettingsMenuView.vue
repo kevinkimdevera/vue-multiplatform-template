@@ -1,59 +1,58 @@
 <script setup lang="ts">
-import { watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { useMediaQuery } from '@vueuse/core'
-import { ChevronRight } from '@lucide/vue'
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from '@/components/ui/item'
-import { SETTINGS_SECTIONS, SETTINGS_WIDE_QUERY } from './sections'
+import { onMounted, ref } from 'vue'
+import { Info, Monitor, Moon, Palette, Sun } from '@lucide/vue'
+import { usePlatform } from '@app/platform'
+import { APP_NAME } from '@/app'
+import SettingsGroup from '@/components/settings/SettingsGroup.vue'
+import SettingsRow from '@/components/settings/SettingsRow.vue'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import type { ThemeChoice } from '@/lib/theme'
+import { useThemeStore } from '@/stores/theme'
 
-const router = useRouter()
-const isWide = useMediaQuery(SETTINGS_WIDE_QUERY)
+const theme = useThemeStore()
+const platform = usePlatform()
 
-// On a wide screen the sections are a menu beside the page, so Settings opens on the first.
-watch(
-  isWide,
-  (wide) => {
-    if (wide) void router.replace({ name: SETTINGS_SECTIONS[0].name })
-  },
-  { immediate: true },
-)
+const THEMES = [
+  { value: 'system', label: 'System', icon: Monitor },
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+] as const
+
+const version = ref('')
+onMounted(async () => {
+  version.value = platform.bundleVersion ?? (await platform.getAppVersion().catch(() => ''))
+})
 </script>
 
 <template>
-  <!-- A phone's Settings: the sections, each a page of its own. -->
-  <nav
-    v-if="!isWide"
-    aria-label="Settings"
-    class="overflow-hidden rounded-xl border bg-card shadow-sm"
-  >
-    <ul class="divide-y">
-      <li v-for="section in SETTINGS_SECTIONS" :key="section.name">
-        <Item
-          as-child
-          size="sm"
-          class="min-h-[3.75rem] flex-nowrap gap-3.5 rounded-none px-3.5 py-2.5 focus-visible:bg-accent/50 focus-visible:ring-0"
+  <!-- What takes one tap is here. Only longer things are links to a page of their own. -->
+  <SettingsGroup title="This device">
+    <SettingsRow :icon="Palette" title="Theme">
+      <!-- A second tap would take the choice away: keep it. -->
+      <ToggleGroup
+        :model-value="theme.choice"
+        type="single"
+        aria-label="Theme"
+        class="gap-0.5 rounded-lg bg-muted p-1"
+        @update:model-value="(value) => value && theme.choose(value as ThemeChoice)"
+      >
+        <ToggleGroupItem
+          v-for="option in THEMES"
+          :key="option.value"
+          :value="option.value"
+          :aria-label="option.label"
+          :title="option.label"
+          class="h-10 w-11 rounded-md p-0 text-muted-foreground data-[state=on]:bg-card data-[state=on]:text-primary data-[state=on]:shadow-sm"
         >
-          <RouterLink :to="{ name: section.name }">
-            <ItemMedia class="size-9 rounded-lg bg-primary/10 text-primary" aria-hidden="true">
-              <component :is="section.icon" class="size-[18px]" />
-            </ItemMedia>
-            <ItemContent class="min-w-0 gap-0">
-              <ItemTitle class="text-base">{{ section.label }}</ItemTitle>
-              <ItemDescription class="line-clamp-1">{{ section.description }}</ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <ChevronRight class="size-4 text-muted-foreground" aria-hidden="true" />
-            </ItemActions>
-          </RouterLink>
-        </Item>
-      </li>
-    </ul>
-  </nav>
+          <component :is="option.icon" class="size-[1.125rem]" aria-hidden="true" />
+        </ToggleGroupItem>
+      </ToggleGroup>
+    </SettingsRow>
+    <SettingsRow
+      :icon="Info"
+      :title="`About ${APP_NAME}`"
+      :text="version && `Version ${version}`"
+      :to="{ name: 'settings-about' }"
+    />
+  </SettingsGroup>
 </template>

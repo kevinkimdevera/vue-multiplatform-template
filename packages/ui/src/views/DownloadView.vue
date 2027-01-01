@@ -103,8 +103,13 @@ function labelOf(file: ReleaseFile) {
       </p>
     </header>
 
-    <div class="grid gap-4 sm:grid-cols-2">
-      <Card class="flex flex-col">
+    <!-- A card for what was released only: an app may have no desktop or Android release. -->
+    <Skeleton v-if="loading" class="h-64 w-full rounded-xl" />
+    <p v-else-if="!linuxFiles.length && !android" class="text-center text-muted-foreground">
+      There are no apps to download yet.
+    </p>
+    <div v-else class="grid gap-4" :class="{ 'sm:grid-cols-2': linuxFiles.length && android }">
+      <Card v-if="linuxFiles.length" class="flex flex-col">
         <CardHeader>
           <div class="flex items-center justify-between gap-2">
             <CardTitle class="flex items-center gap-2 text-lg">
@@ -118,30 +123,21 @@ function labelOf(file: ReleaseFile) {
           </CardDescription>
         </CardHeader>
         <CardContent class="grid flex-1 content-start gap-2">
-          <template v-if="loading">
-            <Skeleton class="h-9 w-full" />
-            <Skeleton class="h-9 w-full" />
-          </template>
-          <p v-else-if="linuxFiles.length === 0" class="text-sm text-muted-foreground">
-            Not available yet.
-          </p>
-          <template v-else>
-            <Button
-              v-for="(file, index) in linuxFiles"
-              :key="file.name"
-              as-child
-              :variant="index === 0 ? 'default' : 'outline'"
-              class="w-full justify-between"
-            >
-              <a :href="file.url" download>
-                <span class="flex items-center gap-2">
-                  <Download aria-hidden="true" />
-                  {{ labelOf(file) }}
-                </span>
-                <span class="text-xs opacity-70">{{ formatSize(file.size) }}</span>
-              </a>
-            </Button>
-          </template>
+          <Button
+            v-for="(file, index) in linuxFiles"
+            :key="file.name"
+            as-child
+            :variant="index === 0 ? 'default' : 'outline'"
+            class="w-full justify-between"
+          >
+            <a :href="file.url" download>
+              <span class="flex items-center gap-2">
+                <Download aria-hidden="true" />
+                {{ labelOf(file) }}
+              </span>
+              <span class="text-xs opacity-70">{{ formatSize(file.size) }}</span>
+            </a>
+          </Button>
         </CardContent>
         <CardFooter class="flex-col items-start gap-1 text-xs text-muted-foreground">
           <p>
@@ -158,38 +154,34 @@ function labelOf(file: ReleaseFile) {
         </CardFooter>
       </Card>
 
-      <Card class="flex flex-col" :class="{ 'order-first': onAndroid }">
+      <Card v-if="android" class="flex flex-col" :class="{ 'order-first': onAndroid }">
         <CardHeader>
           <div class="flex items-center justify-between gap-2">
             <CardTitle class="flex items-center gap-2 text-lg">
               <Smartphone class="size-5" aria-hidden="true" />
               Android
             </CardTitle>
-            <Badge v-if="android" variant="secondary">Version {{ android.version }}</Badge>
+            <Badge variant="secondary">Version {{ android.version }}</Badge>
           </div>
           <CardDescription>
             Keeps itself up to date: new versions arrive the next time you open it.
           </CardDescription>
         </CardHeader>
         <CardContent class="grid flex-1 content-start gap-2">
-          <Skeleton v-if="loading" class="h-9 w-full" />
-          <p v-else-if="!android" class="text-sm text-muted-foreground">Not available yet.</p>
-          <template v-else>
-            <Button
-              v-for="file in android.files"
-              :key="file.name"
-              as-child
-              class="w-full justify-between"
-            >
-              <a :href="file.url" download>
-                <span class="flex items-center gap-2">
-                  <Download aria-hidden="true" />
-                  {{ labelOf(file) }}
-                </span>
-                <span class="text-xs opacity-70">{{ formatSize(file.size) }}</span>
-              </a>
-            </Button>
-          </template>
+          <Button
+            v-for="file in android.files"
+            :key="file.name"
+            as-child
+            class="w-full justify-between"
+          >
+            <a :href="file.url" download>
+              <span class="flex items-center gap-2">
+                <Download aria-hidden="true" />
+                {{ labelOf(file) }}
+              </span>
+              <span class="text-xs opacity-70">{{ formatSize(file.size) }}</span>
+            </a>
+          </Button>
         </CardContent>
         <CardFooter class="flex-col items-start gap-1 text-xs text-muted-foreground">
           <p>

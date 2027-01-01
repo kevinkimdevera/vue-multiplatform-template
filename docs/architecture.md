@@ -88,5 +88,5 @@ checks for it (`v-if="platform.updates"`), so a shell that gains it later needs 
 - **A page without the layout** (sign-in, splash) is a top-level route beside the layout's.
 - **A page nested in another** is named after it (`settings-about` under `settings`): the sidebar uses
   that to keep the parent's link marked.
-- **A Settings section** is an entry in `views/settings/sections.ts` and a child route under
-  `settings`.
+- **A setting** is a `SettingsRow` in `views/settings/SettingsMenuView.vue`. One that needs a page of
+  its own also gets a child route under `settings` and a title in `SettingsLayout.vue`.

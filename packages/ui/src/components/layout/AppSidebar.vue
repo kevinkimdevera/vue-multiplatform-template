@@ -33,7 +33,7 @@ const footerLinks = computed(() => [
   { name: 'settings', title: 'Settings', icon: Settings },
 ])
 
-/** The link of the open page, or of the page it is nested in (Settings' sections). */
+/** The link of the open page, or of the page it is nested in (Settings' own pages). */
 const isOpen = (name: string) =>
   route.name === name || String(route.name ?? '').startsWith(`${name}-`)
 

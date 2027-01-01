@@ -28,21 +28,15 @@ export const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'home', component: HomeView },
       {
-        // Sections beside a menu on a wide screen; a list of pages on a phone
-        // (views/settings/sections.ts).
+        // One page with every setting, and a page of its own for each longer thing it links to. Their
+        // titles are in SettingsLayout.
         path: 'settings',
         component: () => import('../views/settings/SettingsLayout.vue'),
         children: [
-          // A phone's list of the sections; on a wide screen it opens the first (SettingsMenuView).
           {
             path: '',
             name: 'settings',
             component: () => import('../views/settings/SettingsMenuView.vue'),
-          },
-          {
-            path: 'appearance',
-            name: 'settings-appearance',
-            component: () => import('../views/settings/SettingsAppearanceView.vue'),
           },
           {
             path: 'about',
